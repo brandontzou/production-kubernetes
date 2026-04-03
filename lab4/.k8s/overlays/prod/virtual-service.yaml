@@ -5,15 +5,15 @@ metadata:
   name: external-access
 spec:
   hosts:
-    - mkarch.mids255.com
+    - brandontzou.mids255.com
   gateways:
-    - istio-ingress/mkarch-gateway
+    - istio-ingress/brandontzou-gateway
   http:
     - match:
         - uri:
             prefix: /lab
       route:
         - destination:
-            host: some-service
+            host: lab-prediction-service
             port:
               number: 8000

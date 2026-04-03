@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: prediction-service
+  namespace: w255
+  labels:
+    app: pythonapi
+spec:
+  type: LoadBalancer
+  selector:
+    app: pythonapi
+  ports:
+    - protocol: TCP
+      port: 8000
+      targetPort: 8000

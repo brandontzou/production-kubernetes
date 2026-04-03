@@ -1,0 +1,71 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: python-api-deployment
+  namespace: w255
+  labels:
+    app: pythonapi
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: pythonapi
+  template:
+    metadata:
+      labels:
+        app: pythonapi
+    spec:
+      initContainers:
+        - name: init-verify-redis-service-dns
+          image: busybox
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - |
+              until nslookup redis-service.w255.svc.cluster.local; do
+                echo "waiting for redis service dns";
+                sleep 2;
+              done
+        - name: init-verify-redis-ready
+          image: busybox
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - |
+              until printf '*1\r\n$4\r\nPING\r\n' | nc redis-service 6379 | grep PONG; do
+                echo "waiting for redis ready";
+                sleep 2;
+              done
+      containers:
+        - name: pythonapi
+          image: lab3:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          env:
+            - name: REDIS_URL
+              value: redis-service
+            - name: REDIS_PORT
+              value: "6379"
+            - name: REDIS_DB
+              value: "0"
+          readinessProbe:
+            httpGet:
+              path: /lab/health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /lab/health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          startupProbe:
+            httpGet:
+              path: /lab/health
+              port: 8000
+            failureThreshold: 30
+            periodSeconds: 5
